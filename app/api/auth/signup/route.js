@@ -26,6 +26,9 @@ export async function POST(req){
         if (error?.code === "23505") {
             return Response.json({error: "An account with this email already exists"}, {status: 409});
         }
-        return Response.json({error: "Failed to create user"}, {status: 500});
+        const debug = process.env.NODE_ENV !== "production"
+            ? { code: error?.code, message: error?.message }
+            : undefined;
+        return Response.json({error: "Failed to create user", debug}, {status: 500});
     }
 }

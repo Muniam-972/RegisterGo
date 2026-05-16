@@ -30,6 +30,9 @@ export async function POST(req){
         });
     } catch (error) {
         console.error("Signin error:", error);
-        return Response.json({error: "Authentication failed"}, {status: 500});
+        const debug = process.env.NODE_ENV !== "production"
+            ? { code: error?.code, message: error?.message }
+            : undefined;
+        return Response.json({error: "Authentication failed", debug}, {status: 500});
     }
 }
