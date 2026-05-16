@@ -1,21 +1,19 @@
 import { NextResponse } from "next/server";
-import initDB from "@/lib/db";
+import { query } from "@/lib/db";
 
 export async function GET(request, { params }) {
   try {
     const { id } = await params;
 
-    const db = await initDB();
-    const form = await db.get(
-      "SELECT id, title, description, fields, created_at, updated_at FROM forms WHERE id = ?",
+    const result = await query(
+      "SELECT id, title, description, fields, created_at, updated_at FROM forms WHERE id = $1",
       [id]
     );
 
+    const form = result.rows[0];
     if (!form) {
       return NextResponse.json({ error: "Form not found" }, { status: 404 });
     }
-
-    form.fields = JSON.parse(form.fields);
 
     return NextResponse.json(form);
   } catch (error) {
@@ -28,13 +26,9 @@ export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
 
-    const db = await initDB();
-    const result = await db.run(
-      "DELETE FROM forms WHERE id = ?",
-      [id]
-    );
+    const result = await query("DELETE FROM forms WHERE id = $1", [id]);
 
-    if (result.changes === 0) {
+    if (result.rowCount === 0) {
       return NextResponse.json({ error: "Form not found" }, { status: 404 });
     }
 

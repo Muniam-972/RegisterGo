@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import initDB from "@/lib/db";
+import { query } from "@/lib/db";
 
 export async function GET(request) {
   try {
@@ -10,18 +10,13 @@ export async function GET(request) {
       return NextResponse.json({ error: "User ID required" }, { status: 400 });
     }
 
-    const db = await initDB();
-    const result = await db.all(
-      "SELECT id, title, description, fields, created_at, updated_at FROM forms WHERE user_id = ? ORDER BY created_at DESC",
+    const result = await query(
+      "SELECT id, title, description, fields, created_at, updated_at FROM forms WHERE user_id = $1 ORDER BY created_at DESC",
       [userId]
     );
 
-    const formsWithParsedFields = result.map(form => ({
-      ...form,
-      fields: JSON.parse(form.fields)
-    }));
-
-    return NextResponse.json(formsWithParsedFields);
+    // pg returns JSONB columns as already-parsed JS objects
+    return NextResponse.json(result.rows);
   } catch (error) {
     console.error("Error fetching forms:", error);
     return NextResponse.json({ error: "Failed to fetch forms" }, { status: 500 });
@@ -40,20 +35,12 @@ export async function POST(request) {
       );
     }
 
-    const db = await initDB();
-    const result = await db.run(
-      "INSERT INTO forms (user_id, title, description, fields) VALUES (?, ?, ?, ?)",
+    const result = await query(
+      "INSERT INTO forms (user_id, title, description, fields) VALUES ($1, $2, $3, $4) RETURNING id, title, description, fields, created_at, updated_at",
       [userId, title, description, JSON.stringify(fields)]
     );
 
-    const newForm = await db.get(
-      "SELECT id, title, description, fields, created_at, updated_at FROM forms WHERE id = ?",
-      [result.lastID]
-    );
-
-    newForm.fields = JSON.parse(newForm.fields);
-
-    return NextResponse.json(newForm, { status: 201 });
+    return NextResponse.json(result.rows[0], { status: 201 });
   } catch (error) {
     console.error("Error creating form:", error);
     return NextResponse.json({ error: "Failed to create form" }, { status: 500 });

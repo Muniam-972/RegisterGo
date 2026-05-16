@@ -22,7 +22,8 @@ export async function POST(req){
         });
     } catch (error) {
         console.error("Signup error:", error);
-        if (error?.message?.includes("UNIQUE constraint failed")) {
+        // Postgres unique_violation
+        if (error?.code === "23505") {
             return Response.json({error: "An account with this email already exists"}, {status: 409});
         }
         return Response.json({error: "Failed to create user"}, {status: 500});
